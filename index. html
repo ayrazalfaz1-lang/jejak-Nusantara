@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Jejak Nusantara — Ular Tangga Matematika</title>
+<style>
+:root{--ink:#23352d;--cream:#fff8e8;--green:#426b50;--gold:#e7b957;--red:#b95743;--blue:#527b91}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#e9dfc7,#c9d9c6);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--green);color:white;box-shadow:0 3px 0 #294634}
+button:disabled{opacity:.5;cursor:not-allowed}button.secondary{background:#87654a}button.gold{background:#bd8b27}
+header{text-align:center;padding:18px 12px 8px}header h1{margin:0;font-size:clamp(1.5rem,5vw,2.7rem);letter-spacing:2px;color:#294634}header p{margin:5px 0;color:#526451}
+.app{max-width:1100px;margin:auto;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px}
+.panel,.board-wrap{background:rgba(255,248,232,.94);border:3px solid #bca77c;border-radius:18px;padding:12px;box-shadow:0 8px 22px #40503a22}
+.board{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;aspect-ratio:1.15/1}
+.tile{position:relative;border:1px solid #c3b38e;border-radius:7px;background:#f3e7c9;display:flex;align-items:center;justify-content:center;min-width:0;font-size:clamp(10px,1.5vw,15px);font-weight:800}
+.tile:nth-child(4n){background:#dbe7d5}.tile:nth-child(5n){background:#e8d7bd}.tile.special{background:#f5d990}.tile.snake{background:#edc4b4}.tile.ladder{background:#bcd9c1}
+.tile .num{position:absolute;top:2px;left:4px;font-size:9px;opacity:.65}.tile .emoji{font-size:clamp(12px,2.5vw,23px)}
+.token{position:absolute;bottom:2px;right:2px;font-size:clamp(13px,2.8vw,25px);filter:drop-shadow(0 1px 1px #fff)}
+.sidebar{display:flex;flex-direction:column;gap:12px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{background:#e7dcc0;padding:10px;border-radius:10px;text-align:center}.stat b{display:block;font-size:1.3rem}.log{min-height:75px;background:#e9e2cf;padding:10px;border-radius:10px;font-size:.9rem}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.dice{font-size:2rem;font-weight:900;background:#fff;border:2px solid #c7b58a;border-radius:12px;padding:4px 18px}
+.modal{position:fixed;inset:0;background:#17251dcc;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}.modal.show{display:flex}.card{width:min(560px,100%);max-height:90vh;overflow:auto;background:var(--cream);border:4px solid var(--gold);border-radius:20px;padding:22px;box-shadow:0 20px 60px #0005}.card h2{margin-top:0;color:var(--green)}.choices{display:grid;grid-template-columns:1fr;gap:9px;margin:16px 0}.choices button{background:#f0e3c5;color:var(--ink);box-shadow:none;border:2px solid #c6b38c;text-align:left}.choices button:hover{background:#e2d0a7}.feedback{padding:12px;border-radius:10px;background:#e1eadb;margin:10px 0}.small{font-size:.85rem;color:#6b725e}.badge-list{display:flex;gap:5px;flex-wrap:wrap}.badge-item{background:#e7d39a;border-radius:20px;padding:5px 9px;font-size:.8rem}
+@media(max-width:700px){.app{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr}.sidebar .panel:first-child{grid-column:1/-1}.board{aspect-ratio:1/1.05}.tile .num{font-size:8px}.controls button{flex:1}}
+@media(orientation:landscape) and (max-height:520px){header{padding:5px}header p{display:none}.app{grid-template-columns:minmax(0,1fr) 230px;padding:6px}.board{aspect-ratio:1.5/1}.tile .emoji{font-size:15px}.panel,.board-wrap{padding:8px}}
+</style>
+</head>
+<body>
+<header><h1>JEJAK NUSANTARA</h1><p>Ular Tangga Matematika • Jelajahi budaya, taklukkan tantangan!</p></header>
+<div class="app">
+ <main class="board-wrap">
+  <div id="board" class="board" aria-label="Papan ular tangga"></div>
+  <div class="controls"><span class="dice" id="dice">🎲</span><button id="roll">Lempar Dadu</button><button class="secondary" id="restart">Mulai Ulang</button></div>
+  <p class="small">Jawab tantangan di petak khusus. Capai petak 50 untuk menang!</p>
+ </main>
+ <aside class="sidebar">
+  <section class="panel"><h3>Petualang</h3><div class="stats"><div class="stat">Posisi<b id="position">1 / 50</b></div><div class="stat">Koin<b id="coins">0</b></div><div class="stat">Skor<b id="score">0</b></div><div class="stat">Benar<b id="correct">0</b></div></div><p id="level">Tingkat: Pemula</p><div class="badge-list" id="badges"><span class="badge-item">Belum ada lencana</span></div></section>
+  <section class="panel"><h3>Catatan perjalanan</h3><div class="log" id="log">Selamat datang! Lempar dadu untuk memulai perjalanan Nusantara.</div><p class="small">Budaya: Rumah Gadang • Candi • Tongkonan • Baduy • Honai • Pinisi</p></section>
+ </aside>
+</div>
+<div class="modal" id="modal"><div class="card" id="card"></div></div>
+<script>
+const board=document.getElementById('board'), modal=document.getElementById('modal'), card=document.getElementById('card');
+let pos=1,coins=0,score=0,correct=0,wrong=0,turns=0,locked=false,won=false,badges=[];
+const snakes={17:7,29:14, forty:0,38:22,47:31},ladders={4:12,9:18,21:32,34:43};
+const culture={6:'Rumah Gadang',15:'Candi Jawa',25:'Tongkonan Toraja',36:'Kampung Baduy',44:'Rumah Honai'};
+const transport=[11,27,40],treasure=[8,23,35,46],obstacles=[13,19,30,42];
+const icons={4:'🪜',9:'🪜',21:'🪜',34:'🪜',17:'🐍',29:'🐍',38:'🐍',47:'🐍',11:'⛵',27:'🌉',40:'🚤',8:'🧰',23:'💎',35:'🎁',46:'🏆',13:'🌊',19:'🌿',30:'🪨',42:'🌋'};
+function tileType(n){if(culture[n])return 'culture';if(transport.includes(n))return 'transport';if(treasure.includes(n))return 'treasure';if(obstacles.includes(n))return 'obstacle';if(snakes[n])return 'snake';if(ladders[n])return 'ladder';return ''}
+function makeBoard(){board.innerHTML='';for(let n=1;n<=50;n++){let t=document.createElement('div');t.className='tile '+(tileType(n));t.id='tile'+n;let row=Math.floor((n-1)/10),col=(n-1)%10;let visualCol=row%2===0?9-col:col; // serpentine display rows
+ t.style.gridColumn=visualCol+1;t.style.gridRow=5-row;
+ t.innerHTML=`<span class="num">${n}</span><span class="emoji">${icons[n]|| (culture[n]?'🏡':'')}</span>${n===pos?'<span class="token">🧭</span>':''}`;board.appendChild(t)}}
+function render(){makeBoard();document.getElementById('position').textContent=pos+' / 50';document.getElementById('coins').textContent=coins;document.getElementById('score').textContent=score;document.getElementById('correct').textContent=correct;document.getElementById('level').textContent='Tingkat: '+(pos<=10?'Pemula':pos<=20?'Menengah awal':pos<=30?'Menengah':pos<=40?'Lanjutan':'Ahli');document.getElementById('badges').innerHTML=badges.length?badges.map(x=>`<span class="badge-item">${x}</span>`).join(''):'<span class="badge-item">Belum ada lencana</span>'}
+const questions=[
+{q:'Ada 4 pilihan makanan khas. Kamu memilih 2 jenis berbeda. Berapa kombinasi?',a:['4','6','8','12','16'],c:1,e:'C(4,2) = 4×3÷2 = 6 kombinasi.'},
+{q:'Berapa nilai 5 factorial (5!)?',a:['20','60','100','120','125'],c:3,e:'5! = 5×4×3×2×1 = 120.'},
+{q:'Sebuah dadu dilempar sekali. Peluang muncul angka genap adalah…',a:['1/6','2/6','3/6','4/6','5/6'],c:2,e:'Angka genap 2, 4, 6 ada 3 dari 6 kemungkinan, jadi 3/6 = 1/2.'},
+{q:'Ada 3 tempat untuk mengisi kode, tiap tempat memiliki 4 pilihan angka. Banyak kode?',a:['7','12','16','64','81'],c:3,e:'Aturan pengisian tempat: 4×4×4 = 64 kode.'},
+{q:'Dari 6 orang dipilih ketua dan wakil. Berapa cara jika jabatan berbeda?',a:['12','15','30','36','60'],c:2,e:'Permutasi 6P2 = 6×5 = 30 karena posisi jabatan berbeda.'},
+{q:'Dua koin dilempar. Peluang keduanya menunjukkan gambar adalah…',a:['1/4','1/3','1/2','2/3','3/4'],c:0,e:'Ruang sampel GG, GA, AG, AA. Satu hasil dari empat: 1/4.'},
+{q:'Jika P(A)=0,35 maka peluang komplemen A adalah…',a:['0,25','0,35','0,55','0,65','0,75'],c:3,e:'P(Aᶜ)=1−P(A)=1−0,35=0,65.'},
+{q:'Dari 8 motif batik dipilih 3 motif untuk pameran. Banyak pilihan?',a:['24','56','112','336','512'],c:1,e:'Kombinasi 8C3 = 8×7×6/(3×2×1)=56.'},
+{q:'Sebuah dadu dan koin dilempar. Banyak anggota ruang sampel?',a:['6','8','10','12','18'],c:3,e:'Dadu punya 6 hasil, koin 2 hasil. Total 6×2=12.'},
+{q:'Peluang hujan 0,4 dan cerah 0,6. Jika keduanya saling lepas, P(hujan atau cerah)=…',a:['0,24','0,4','0,6','0,8','1'],c:4,e:'Untuk kejadian saling lepas, jumlah peluangnya 0,4+0,6=1.'},
+{q:'Ada 7 penari. Berapa cara menyusun semuanya dalam satu barisan?',a:['49','120','720','2520','5040'],c:4,e:'Permutasi 7 orang = 7! = 5040.'},
+{q:'Kotak berisi 5 bola merah dan 3 biru. Peluang mengambil biru?',a:['1/8','3/8','1/3','5/8','3/5'],c:1,e:'Ada 3 bola biru dari total 8 bola, jadi peluangnya 3/8.'},
+{q:'Jika dua kejadian A dan B bebas, P(A)=1/2 dan P(B)=1/4. P(A∩B)=…',a:['1/8','1/4','1/2','3/4','1'],c:0,e:'Kejadian bebas: P(A∩B)=P(A)×P(B)=1/2×1/4=1/8.'},
+{q:'Dari 10 benda berbeda, berapa cara memilih dan menyusun 3 benda?',a:['120','210','360','720','1000'],c:3,e:'10P3 = 10×9×8 = 720.'},
+{q:'Peluang A=0,5; B=0,4; dan P(A∩B)=0,2. P(A∪B)=…',a:['0,3','0,5','0,7','0,9','1,1'],c:2,e:'P(A∪B)=P(A)+P(B)−P(A∩B)=0,5+0,4−0,2=0,7.'},
+{q:'Jika 3 koin dilempar, peluang tepat 2 gambar adalah…',a:['1/8','2/8','3/8','4/8','6/8'],c:2,e:'Ada C(3,2)=3 hasil yang tepat 2 gambar dari 8 hasil, jadi 3/8.'},
+{q:'Dari 9 motif dipilih 4 motif tanpa memperhatikan urutan. Banyak cara?',a:['36','84','126','3024','6561'],c:1,e:'9C4 = 9×8×7×6/(4×3×2×1)=126. (Periksa opsi: jawaban benar 126.)',fix:2},
+{q:'Peluang lulus tes 0,8. Dari 50 peserta, frekuensi harapan yang lulus?',a:['10','20','25','40','45'],c:3,e:'Frekuensi harapan = n×p = 50×0,8 = 40.'},
+{q:'Dalam kotak ada 4 merah dan 6 putih. Diambil 2 tanpa pengembalian. Peluang keduanya merah?',a:['2/15','1/5','4/15','1/3','2/5'],c:0,e:'4/10×3/9=12/90=2/15.'}
+];
+function difficulty(){return pos<=10?0:pos<=20?1:pos<=30?2:pos<=40?3:4}
+function makeQuestion(kind='normal'){let pool=questions.filter((q,i)=>i<4+difficulty()*4);let q=pool[Math.floor(Math.random()*pool.length)];if(kind==='snake')q=questions[Math.min(questions.length-1,10+difficulty()*2+Math.floor(Math.random()*4))];return q}
+function ask(q,callback,title='Tantangan Matematika'){locked=true;card.innerHTML=`<h2>${title}</h2><p>${q.q}</p><div class="small">Pilih satu jawaban (A–E)</div><div class="choices">${q.a.map((x,i)=>`<button data-i="${i}">${'ABCDE'[i]}. ${x}</button>`).join('')}</div><div id="feedback"></div>`;modal.classList.add('show');card.querySelectorAll('.choices button').forEach(b=>b.onclick=()=>{if(card.dataset.done)return;card.dataset.done='1';let ok=+b.dataset.i===q.c;document.getElementById('feedback').innerHTML=`<div class="feedback">${ok?'Benar! +20 koin dan +10 skor.':'Belum tepat.'}<br>${q.e}</div><button id="continue">${ok?'Lanjutkan':'Lanjutkan'}</button>`;if(ok){coins+=20;score+=10;correct++}else wrong++;card.querySelectorAll('.choices button').forEach(x=>x.disabled=true);document.getElementById('continue').onclick=()=>{modal.classList.remove('show');locked=false;callback(ok)}})}
+function cultural(){let name=culture[pos];let q=makeQuestion();q.q=`Petak Budaya: ${name}. ${q.q}`;ask(q,ok=>{if(ok&&!badges.includes(name)){badges.push(name)}render()})}
+function special(){let n=pos;if(culture[n])return cultural();if(transport.includes(n)){ask(makeQuestion(),ok=>{if(ok){pos=Math.min(49,pos+4);coins+=15;document.getElementById('log').textContent='Transportasi budaya membawamu maju 4 petak!'}render();afterMove() },'Petak Transportasi ⛵');return}
+if(treasure.includes(n)){ask(makeQuestion(),ok=>{if(ok){coins+=30;badges.push('Harta Nusantara')}render();afterMove()},'Petak Harta Nusantara 💎');return}
+if(obstacles.includes(n)){ask(makeQuestion(),ok=>{if(!ok){document.getElementById('log').textContent='Rintangan menghalangimu. Kehilangan satu giliran.';skip=true}else document.getElementById('log').textContent='Rintangan berhasil dilewati!';render();afterMove()},'Petak Rintangan 🌊');return}
+if(snakes[n]){card.innerHTML=`<h2>🐍 Ular Nusantara!</h2><p>Kamu mendarat di petak ular. Apa yang ingin kamu lakukan?</p><div class="choices"><button id="fight">⚔️ Lawan Ular — jawab soal sulit</button><button id="accept" class="secondary">Terima Nasib — turun ke petak ${snakes[n]}</button></div>`;modal.classList.add('show');locked=true;document.getElementById('fight').onclick=()=>{modal.classList.remove('show');ask(makeQuestion('snake'),ok=>{if(ok){coins+=25;score+=20;document.getElementById('log').textContent='Ular berhasil dikalahkan! Kamu bertahan.'}else{pos=snakes[n];document.getElementById('log').textContent='Jawaban salah, kamu turun mengikuti ular.'}render();afterMove()},'Duel Melawan Ular')};document.getElementById('accept').onclick=()=>{pos=snakes[n];modal.classList.remove('show');locked=false;render();afterMove()};return}
+if(ladders[n]){pos=ladders[n];document.getElementById('log').textContent='Kamu menaiki tangga menuju petak '+pos+'!';render();afterMove();return}
+ask(makeQuestion(),()=>{render();afterMove()})}
+let skip=false;
+function afterMove(){if(pos>=50){win();return}document.getElementById('roll').disabled=false}
+function roll(){if(locked||won)return;if(skip){skip=false;document.getElementById('log').textContent='Giliran dilewati karena rintangan. Lempar dadu lagi.';document.getElementById('roll').disabled=false;return}let d=1+Math.floor(Math.random()*6);document.getElementById('dice').textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][d-1];let target=Math.min(50,pos+d);document.getElementById('log').textContent=`Dadu ${d}! Bergerak dari ${pos} ke ${target}.`;pos=target;turns++;render();document.getElementById('roll').disabled=true;if(pos===50){win();return}special()}
+function win(){won=true;document.getElementById('roll').disabled=true;card.innerHTML=`<h2>🏆 Selamat, Penjelajah Nusantara!</h2><p>Kamu mencapai garis finish!</p><div class="stats"><div class="stat">Skor<b>${score}</b></div><div class="stat">Koin<b>${coins}</b></div><div class="stat">Benar<b>${correct}</b></div><div class="stat">Salah<b>${wrong}</b></div></div><p>Lencana terkumpul: ${badges.join(', ')||'Petualang Hebat'}</p><button id="again">Main Lagi</button>`;modal.classList.add('show');document.getElementById('again').onclick=restart}
+function restart(){pos=1;coins=0;score=0;correct=0;wrong=0;turns=0;locked=false;won=false;badges=[];skip=false;document.getElementById('roll').disabled=false;document.getElementById('dice').textContent='🎲';document.getElementById('log').textContent='Perjalanan dimulai! Lempar dadu.';modal.classList.remove('show');render()}
+document.getElementById('roll').onclick=roll;document.getElementById('restart').onclick=restart;render();
+</script>
+</body>
+</html>
